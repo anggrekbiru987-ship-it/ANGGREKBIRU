@@ -87,13 +87,17 @@ function startStaticServer() {
 }
 
 function isAllowedAuthPopup(url) {
+  if (!url || url === 'about:blank' || url.startsWith('about:blank')) {
+    return true;
+  }
   try {
     const parsed = new URL(url);
     return (
-      parsed.hostname.endsWith('google.com') ||
+      /(^|\.)google\.(com|co\.id)$/i.test(parsed.hostname) ||
       parsed.hostname.endsWith('googleapis.com') ||
       parsed.hostname.endsWith('firebaseapp.com') ||
       parsed.hostname.endsWith('gstatic.com') ||
+      parsed.hostname.endsWith('googleusercontent.com') ||
       parsed.hostname === 'localhost' ||
       parsed.hostname === '127.0.0.1'
     );
@@ -119,7 +123,7 @@ async function createMainWindow(appUrl) {
   });
 
   win.webContents.setWindowOpenHandler(({ url }) => {
-    // Allow Firebase Google Sign-In popup windows inside Electron
+    // Allow Firebase Google Sign-In popup windows (Firebase opens about:blank first, then redirects)
     if (isAllowedAuthPopup(url)) {
       return {
         action: 'allow',
@@ -142,6 +146,17 @@ async function createMainWindow(appUrl) {
     return { action: 'deny' };
   });
 
+  win.webContents.on('did-create-window', (childWin) => {
+    childWin.webContents.on('will-navigate', (event, targetUrl) => {
+      if (!isAllowedAuthPopup(targetUrl)) {
+        event.preventDefault();
+        if (/^https?:\/\//i.test(targetUrl)) {
+          void shell.openExternal(targetUrl);
+        }
+      }
+    });
+  });
+
   await win.loadURL(appUrl);
 }
 
@@ -151,6 +166,11 @@ if (!hasLock) {
 } else {
   app.whenReady().then(async () => {
     try {
+      // Remove the Electron token so Google OAuth does not block sign-in as an unsupported browser
+      app.userAgentFallback = app.userAgentFallback
+        .replace(/\s*Electron\/[^\s]+/i, '')
+        .trim();
+
       const appUrl = await startStaticServer();
       await createMainWindow(appUrl);
 

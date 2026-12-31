@@ -13,11 +13,27 @@ export function AuthGate() {
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Gagal masuk dengan Google.';
-      if (msg.includes('popup-closed-by-user')) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code ?? '')
+          : '';
+      const msg = err instanceof Error ? err.message : '';
+      if (code === 'auth/popup-closed-by-user' || msg.includes('popup-closed-by-user')) {
         setError('Jendela masuk ditutup sebelum selesai.');
+      } else if (code === 'auth/cancelled-popup-request') {
+        setError('Permintaan masuk dibatalkan karena jendela login sudah terbuka.');
+      } else if (code === 'auth/popup-blocked') {
+        setError('Pop-up login diblokir. Pastikan jendela pop-up diizinkan.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setError(
+          'Domain aplikasi belum diizinkan di Firebase Authentication (auth/unauthorized-domain).'
+        );
+      } else if (code === 'auth/network-request-failed') {
+        setError('Koneksi internet bermasalah saat menghubungi Google. Periksa jaringan Anda.');
       } else {
-        setError('Tidak dapat masuk saat ini. Pastikan pop-up browser diizinkan.');
+        setError(
+          `Tidak dapat masuk saat ini. Pastikan pop-up browser diizinkan.${code ? ` (${code})` : ''}`
+        );
       }
     } finally {
       setLoading(false);
