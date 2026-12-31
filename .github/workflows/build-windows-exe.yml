@@ -14,22 +14,34 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: '22'
 
-      - name: Install app dependencies
-        run: npm install --no-audit --no-fund
+      - name: Install web dependencies
+        run: npm install --legacy-peer-deps --no-audit --no-fund
 
       - name: Build web app (Vite)
         run: npm run build
 
-      - name: Install Electron packager tools
-        run: npm install --no-save --no-audit --no-fund electron@35 electron-builder@25
+      - name: Prepare clean Electron packaging folder
+        shell: bash
+        run: |
+          rm -rf desktop-build
+          mkdir -p desktop-build/electron
+          cp -r dist desktop-build/dist
+          cp electron/main.cjs desktop-build/electron/main.cjs
+          cp electron-builder.json desktop-build/electron-builder.json
+          node -e "const fs = require('fs'); fs.writeFileSync('desktop-build/package.json', JSON.stringify({ name: 'tirtameter-data2025', version: '1.0.0', description: 'Aplikasi Catat Meter Air TirtaMeter DATA2025', author: 'Tirta Katu', private: true, main: 'electron/main.cjs' }, null, 2));"
 
-      - name: Build Windows EXE installer and portable
-        run: npx electron-builder --win --config electron-builder.json
+      - name: Install Electron and electron-builder
+        working-directory: desktop-build
+        run: npm install --save-dev --no-audit --no-fund electron@33.4.5 electron-builder@25.1.8
+
+      - name: Build Windows EXE (Setup & Portable)
+        working-directory: desktop-build
+        run: npx electron-builder --win --x64 --config electron-builder.json --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
 
@@ -37,5 +49,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: TirtaMeter-DATA2025-Windows-EXE
-          path: release/*.exe
+          path: desktop-build/release/*.exe
           if-no-files-found: error

@@ -5,19 +5,38 @@
     "output": "release"
   },
   "extraMetadata": {
+    "name": "tirtameter-data2025",
+    "version": "1.0.0",
+    "description": "Aplikasi Catat Meter Air TirtaMeter DATA2025",
+    "author": "Tirta Katu",
     "main": "electron/main.cjs"
   },
   "files": [
     "dist/**/*",
     "electron/**/*",
-    "package.json"
+    "package.json",
+    "!node_modules/**/*"
   ],
   "asar": true,
+  "npmRebuild": false,
+  "nodeGypRebuild": false,
+  "buildDependenciesFromSource": false,
+  "forceCodeSigning": false,
   "win": {
     "signAndEditExecutable": false,
     "target": [
-      "nsis",
-      "portable"
+      {
+        "target": "nsis",
+        "arch": [
+          "x64"
+        ]
+      },
+      {
+        "target": "portable",
+        "arch": [
+          "x64"
+        ]
+      }
     ]
   },
   "nsis": {
@@ -26,9 +45,9 @@
     "createDesktopShortcut": true,
     "createStartMenuShortcut": true,
     "shortcutName": "TirtaMeter DATA2025",
-    "artifactName": "${productName}-Setup-${version}.exe"
+    "artifactName": "TirtaMeter-DATA2025-Setup-${version}.exe"
   },
   "portable": {
-    "artifactName": "${productName}-Portable-${version}.exe"
+    "artifactName": "TirtaMeter-DATA2025-Portable-${version}.exe"
   }
 }
