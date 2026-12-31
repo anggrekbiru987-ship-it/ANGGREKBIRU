@@ -1,0 +1,233 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Reusable Helpers ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidAmount(val) {
+      return val is number && val >= 0 && val <= 999999999;
+    }
+
+    function isValidMeterRecord(data) {
+      return data.keys().hasAll([
+        'ownerId', 'no', 'nama', 'alamat', 'meterAwal', 'meterAkhir',
+        'pemakaian', 'gol', 'tarif', 'lampu', 'admin', 'tagihan',
+        'terbilang', 'periode', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'no', 'nama', 'alamat', 'meterAwal', 'meterAkhir',
+        'pemakaian', 'gol', 'tarif', 'lampu', 'admin', 'tagihan',
+        'tunggakan', 'statusBayar', 'terbilang', 'periode', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.no is string && data.no.size() >= 1 && data.no.size() <= 32
+      && data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 120
+      && data.alamat is string && data.alamat.size() <= 240
+      && isValidAmount(data.meterAwal)
+      && (data.meterAkhir == null || isValidAmount(data.meterAkhir))
+      && isValidAmount(data.pemakaian)
+      && data.gol is string && data.gol.size() <= 32
+      && isValidAmount(data.tarif)
+      && isValidAmount(data.lampu)
+      && isValidAmount(data.admin)
+      && isValidAmount(data.tagihan)
+      && (!('tunggakan' in data) || isValidAmount(data.tunggakan))
+      && (!('statusBayar' in data) || (data.statusBayar is string && data.statusBayar.size() <= 16 && data.statusBayar in ['belum', 'lunas']))
+      && data.terbilang is string && data.terbilang.size() <= 300
+      && data.periode is string && data.periode.size() >= 1 && data.periode.size() <= 40
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidTarifItem(item) {
+      return item is map
+        && item.keys().hasAll(['gol', 'label', 'tarif'])
+        && item.keys().hasOnly(['gol', 'label', 'tarif'])
+        && item.gol is string && item.gol.size() >= 1 && item.gol.size() <= 32
+        && item.label is string && item.label.size() <= 80
+        && isValidAmount(item.tarif);
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll([
+        'ownerId', 'namaInstansi', 'alamatKantor', 'telepon', 'kota',
+        'namaPetugas', 'catatanStruk', 'periodeAktif', 'tarifGolongan',
+        'defaultLampu', 'defaultAdmin', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'namaInstansi', 'alamatKantor', 'telepon', 'kota',
+        'namaPetugas', 'catatanStruk', 'catatanStruk2', 'periodeAktif', 'tarifGolongan',
+        'defaultLampu', 'defaultAdmin', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.namaInstansi is string && data.namaInstansi.size() >= 1 && data.namaInstansi.size() <= 120
+      && data.alamatKantor is string && data.alamatKantor.size() <= 240
+      && data.telepon is string && data.telepon.size() <= 40
+      && data.kota is string && data.kota.size() <= 80
+      && data.namaPetugas is string && data.namaPetugas.size() <= 100
+      && data.catatanStruk is string && data.catatanStruk.size() <= 280
+      && (!('catatanStruk2' in data) || (data.catatanStruk2 is string && data.catatanStruk2.size() <= 280))
+      && data.periodeAktif is string && data.periodeAktif.size() <= 40
+      && data.tarifGolongan is list && data.tarifGolongan.size() <= 20
+      && (data.tarifGolongan.size() == 0 || isValidTarifItem(data.tarifGolongan[0]))
+      && isValidAmount(data.defaultLampu)
+      && isValidAmount(data.defaultAdmin)
+      && data.updatedAt is timestamp;
+    }
+
+    // ---- Collection: DATA2025 ----
+    match /DATA2025/{recordId} {
+      allow get: if isVerifiedUser()
+        && isValidId(recordId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(recordId)
+        && isValidMeterRecord(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(recordId)
+        && isValidMeterRecord(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Edit lengkap data meter air pelanggan
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'no', 'nama', 'alamat', 'meterAwal', 'meterAkhir',
+            'pemakaian', 'gol', 'tarif', 'lampu', 'admin',
+            'tagihan', 'tunggakan', 'statusBayar', 'terbilang', 'periode', 'updatedAt'
+          ]) ||
+          // Action 2: Input cepat meter akhir saja (kontrol meteran)
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'meterAkhir', 'pemakaian', 'tagihan', 'tunggakan', 'terbilang', 'updatedAt'
+          ]) ||
+          // Action 3: Ubah status pembayaran cepat (belum / lunas)
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'statusBayar', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(recordId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // ---- Collection: pengaturan ----
+    match /pengaturan/{userId} {
+      allow get: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid;
+
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidSettings(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidSettings(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'namaInstansi', 'alamatKantor', 'telepon', 'kota',
+          'namaPetugas', 'catatanStruk', 'catatanStruk2', 'periodeAktif', 'tarifGolongan',
+          'defaultLampu', 'defaultAdmin', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    function isValidCashTransaction(data) {
+      return data.keys().hasAll([
+        'ownerId', 'tanggal', 'jenis', 'kategori',
+        'keterangan', 'jumlah', 'periode', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'tanggal', 'jenis', 'kategori',
+        'keterangan', 'qty', 'hargaSatuan', 'jumlah', 'periode', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.tanggal is string && data.tanggal.size() == 10 && data.tanggal.matches('^\\d{4}-\\d{2}-\\d{2}$')
+      && data.jenis is string && data.jenis.size() <= 16 && data.jenis in ['pemasukan', 'pengeluaran']
+      && data.kategori is string && data.kategori.size() >= 1 && data.kategori.size() <= 60
+      && data.keterangan is string && data.keterangan.size() >= 1 && data.keterangan.size() <= 240
+      && (!('qty' in data) || isValidAmount(data.qty))
+      && (!('hargaSatuan' in data) || isValidAmount(data.hargaSatuan))
+      && isValidAmount(data.jumlah)
+      && data.periode is string && data.periode.size() >= 1 && data.periode.size() <= 40
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // ---- Collection: keuangan ----
+    match /keuangan/{txId} {
+      allow get: if isVerifiedUser()
+        && isValidId(txId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(txId)
+        && isValidCashTransaction(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(txId)
+        && isValidCashTransaction(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'tanggal', 'jenis', 'kategori', 'keterangan',
+          'qty', 'hargaSatuan', 'jumlah', 'periode', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(txId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

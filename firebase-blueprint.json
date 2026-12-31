@@ -1,0 +1,301 @@
+{
+  "entities": {
+    "WaterMeterRecord": {
+      "title": "WaterMeterRecord",
+      "description": "Data pencatatan meter air pelanggan pada koleksi DATA2025.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID pemilik data (pengguna yang login).",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "no": {
+          "type": "string",
+          "description": "Nomor urut atau ID pelanggan.",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "nama": {
+          "type": "string",
+          "description": "Nama lengkap pelanggan.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "alamat": {
+          "type": "string",
+          "description": "Alamat, RT/RW, atau blok pelanggan.",
+          "maxLength": 240
+        },
+        "meterAwal": {
+          "type": "number",
+          "description": "Angka meteran awal (m3)."
+        },
+        "meterAkhir": {
+          "type": "number",
+          "description": "Angka meteran akhir (m3), bernilai null jika belum dicatat."
+        },
+        "pemakaian": {
+          "type": "number",
+          "description": "Selisih pemakaian air (Meter Akhir - Meter Awal)."
+        },
+        "gol": {
+          "type": "string",
+          "description": "Golongan tarif pelanggan (mis. R1, R2, S1, N1).",
+          "maxLength": 32
+        },
+        "tarif": {
+          "type": "number",
+          "description": "Tarif air per m3 dalam Rupiah."
+        },
+        "lampu": {
+          "type": "number",
+          "description": "Biaya iuran lampu jalan dalam Rupiah."
+        },
+        "admin": {
+          "type": "number",
+          "description": "Biaya administrasi/beban tetap dalam Rupiah."
+        },
+        "tagihan": {
+          "type": "number",
+          "description": "Total tagihan bulan ini dalam Rupiah (Air + Lampu + Admin)."
+        },
+        "tunggakan": {
+          "type": "number",
+          "description": "Tunggakan tagihan bulan-bulan sebelumnya dalam Rupiah."
+        },
+        "statusBayar": {
+          "type": "string",
+          "description": "Status pembayaran periode ini (belum atau lunas).",
+          "enum": ["belum", "lunas"],
+          "maxLength": 16
+        },
+        "terbilang": {
+          "type": "string",
+          "description": "Total bayar (Tagihan + Tunggakan) dalam kalimat bahasa Indonesia.",
+          "maxLength": 300
+        },
+        "periode": {
+          "type": "string",
+          "description": "Periode tagihan (mis. Januari 2025).",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan dokumen (server timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir dokumen (server timestamp)."
+        }
+      },
+      "required": [
+        "ownerId",
+        "no",
+        "nama",
+        "alamat",
+        "meterAwal",
+        "meterAkhir",
+        "pemakaian",
+        "gol",
+        "tarif",
+        "lampu",
+        "admin",
+        "tagihan",
+        "terbilang",
+        "periode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UtilitySettings": {
+      "title": "UtilitySettings",
+      "description": "Pengaturan identitas pengelola air, cetak struk, dan tarif default per golongan.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID pemilik pengaturan.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "namaInstansi": {
+          "type": "string",
+          "description": "Nama unit/pengelola air (header struk & lembar kontrol).",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "alamatKantor": {
+          "type": "string",
+          "description": "Alamat kantor pengelola air.",
+          "maxLength": 240
+        },
+        "telepon": {
+          "type": "string",
+          "description": "Nomor telepon atau WhatsApp pengelola.",
+          "maxLength": 40
+        },
+        "kota": {
+          "type": "string",
+          "description": "Kota atau desa tempat penerbitan struk.",
+          "maxLength": 80
+        },
+        "namaPetugas": {
+          "type": "string",
+          "description": "Nama petugas atau bendahara penanda tangan.",
+          "maxLength": 100
+        },
+        "catatanStruk": {
+          "type": "string",
+          "description": "Catatan kaki 1 pada struk pembayaran.",
+          "maxLength": 280
+        },
+        "catatanStruk2": {
+          "type": "string",
+          "description": "Catatan kaki 2 pada struk pembayaran (opsional).",
+          "maxLength": 280
+        },
+        "periodeAktif": {
+          "type": "string",
+          "description": "Periode penagihan default yang sedang berjalan.",
+          "maxLength": 40
+        },
+        "tarifGolongan": {
+          "type": "array",
+          "description": "Daftar tarif default per golongan (maksimal 20 item)."
+        },
+        "defaultLampu": {
+          "type": "number",
+          "description": "Iuran lampu default dalam Rupiah."
+        },
+        "defaultAdmin": {
+          "type": "number",
+          "description": "Biaya admin default dalam Rupiah."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan pengaturan (server timestamp)."
+        }
+      },
+      "required": [
+        "ownerId",
+        "namaInstansi",
+        "alamatKantor",
+        "telepon",
+        "kota",
+        "namaPetugas",
+        "catatanStruk",
+        "periodeAktif",
+        "tarifGolongan",
+        "defaultLampu",
+        "defaultAdmin",
+        "updatedAt"
+      ]
+    },
+    "CashTransaction": {
+      "title": "CashTransaction",
+      "description": "Catatan pemasukan dan pengeluaran kas manual yang diinput pengguna.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID pemilik transaksi kas.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tanggal": {
+          "type": "string",
+          "description": "Tanggal transaksi dalam format YYYY-MM-DD.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "jenis": {
+          "type": "string",
+          "description": "Jenis transaksi kas (pemasukan atau pengeluaran).",
+          "enum": ["pemasukan", "pengeluaran"],
+          "maxLength": 16
+        },
+        "kategori": {
+          "type": "string",
+          "description": "Kategori pemasukan atau pengeluaran.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "keterangan": {
+          "type": "string",
+          "description": "Rincian keterangan / uraian transaksi.",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "qty": {
+          "type": "number",
+          "description": "Jumlah item / kuantitas (JML)."
+        },
+        "hargaSatuan": {
+          "type": "number",
+          "description": "Harga satuan dalam Rupiah (HARGA)."
+        },
+        "jumlah": {
+          "type": "number",
+          "description": "Nominal total transaksi dalam Rupiah (TOTAL = JML x HARGA)."
+        },
+        "periode": {
+          "type": "string",
+          "description": "Label periode bulan transaksi (mis. Januari 2025).",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan dokumen (server timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan dokumen (server timestamp)."
+        }
+      },
+      "required": [
+        "ownerId",
+        "tanggal",
+        "jenis",
+        "kategori",
+        "keterangan",
+        "jumlah",
+        "periode",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/DATA2025/{recordId}": {
+      "schema": {
+        "$ref": "#/entities/WaterMeterRecord"
+      },
+      "description": "Koleksi utama catatan meter air pelanggan DATA2025 milik pengguna terautentikasi."
+    },
+    "/pengaturan/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UtilitySettings"
+      },
+      "description": "Preferensi pengelola air dan tarif default untuk setiap pengguna."
+    },
+    "/keuangan/{txId}": {
+      "schema": {
+        "$ref": "#/entities/CashTransaction"
+      },
+      "description": "Koleksi catatan pemasukan dan pengeluaran kas manual milik pengguna."
+    }
+  }
+}

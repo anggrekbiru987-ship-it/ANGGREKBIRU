@@ -1,0 +1,6 @@
+{
+  "name": "TirtaMeter DATA2025",
+  "description": "Aplikasi web catat meter air dengan database DATA2025, impor Excel (.xlsm/.xlsx/.xls), cetak struk tagihan, dan preview kontrol meteran otomatis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
