@@ -1,0 +1,41 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install app dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build web app (Vite)
+        run: npm run build
+
+      - name: Install Electron packager tools
+        run: npm install --no-save --no-audit --no-fund electron@35 electron-builder@25
+
+      - name: Build Windows EXE installer and portable
+        run: npx electron-builder --win --config electron-builder.json
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Upload Windows EXE artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: TirtaMeter-DATA2025-Windows-EXE
+          path: release/*.exe
+          if-no-files-found: error
